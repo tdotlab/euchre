@@ -3,7 +3,7 @@ import test from "node:test";
 
 import { chooseAiAction } from "./ai";
 import { reduce, initialState } from "./engine";
-import type { GameState } from "./types";
+import type { Difficulty, GameState } from "./types";
 
 function allAi(state: GameState): GameState {
   return {
@@ -34,15 +34,22 @@ function assertCardState(state: GameState): void {
   }
 }
 
-function runOneGame(seed: number): { steps: number; hands: number } {
+function withSeed<T>(seed: number, run: () => T): T {
   let randomState = seed >>> 0;
   const originalRandom = Math.random;
   Math.random = () => {
     randomState = (1664525 * randomState + 1013904223) >>> 0;
     return randomState / 0x100000000;
   };
-
   try {
+    return run();
+  } finally {
+    Math.random = originalRandom;
+  }
+}
+
+function runOneGame(seed: number): { steps: number; hands: number } {
+  return withSeed(seed, () => {
     let state = allAi(reduce(initialState(), {
       type: "NEW_GAME",
       playerName: "Simulation",
@@ -87,9 +94,28 @@ function runOneGame(seed: number): { steps: number; hands: number } {
 
     assertCardState(state);
     return { steps, hands };
-  } finally {
-    Math.random = originalRandom;
+  });
+}
+
+// The share of games won when each team plays at its own level.
+function winRate(good: Difficulty, evil: Difficulty, games: number): number {
+  let wins = 0;
+  for (let game = 0; game < games; game++) {
+    let state = allAi(reduce(initialState(), {
+      type: "NEW_GAME",
+      playerName: "Simulation",
+      team: game % 2 ? "good" : "evil",
+      difficulty: good,
+      mode: "solo",
+    }));
+    while (state.phase !== "game-over") {
+      const seat = state.phase === "discard" ? state.dealer : state.currentTurn;
+      const difficulty = state.players[seat].team === "good" ? good : evil;
+      state = reduce(state, chooseAiAction({ ...state, difficulty })!);
+    }
+    if (state.scoreGood >= 10) wins++;
   }
+  return wins / games;
 }
 
 test("automated full-game simulation completes without stalled or invalid states", () => {
@@ -98,4 +124,11 @@ test("automated full-game simulation completes without stalled or invalid states
     assert.ok(result.hands > 0 && result.hands < 50);
     assert.ok(result.steps < 25_000);
   }
+});
+
+test("each level beats the one below it", () => {
+  withSeed(1, () => {
+    assert.ok(winRate("sharp", "parlor", 600) > 0.58);
+    assert.ok(winRate("parlor", "easy", 600) > 0.58);
+  });
 });
