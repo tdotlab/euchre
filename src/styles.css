@@ -551,6 +551,19 @@
   .controls > .action-button { flex: 0 0 110px; }
 }
 
+/* On a laptop screen, keep the whole table, your hand and the controls in view. */
+@media (min-width: 781px) and (max-height: 900px) {
+  .app-shell:has(.game-screen) { padding-top: 6px; }
+  .game-topline { padding-block: 4px; }
+  .score-row > div { padding-block: 6px; }
+  .score-row strong { font-size: 26px; }
+  .euchre-table { min-height: 0; gap: 4px; padding-block: 10px 14px; }
+  .trick-grid { min-height: 130px; grid-template-rows: 62px 62px; }
+  .seat-chip { padding-block: 6px; }
+  .seat-chip.south { display: flex; align-items: center; gap: 14px; }
+  .hand-rail { margin-top: 4px; padding-block: 4px; }
+}
+
 @media (max-width: 780px) {
   .app-shell { padding-top: 42px; }
   .landing-screen { min-height: auto; grid-template-columns: 1fr; gap: 34px; }
