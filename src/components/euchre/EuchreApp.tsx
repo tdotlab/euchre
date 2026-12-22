@@ -19,7 +19,8 @@ export function EuchreApp() {
   const scoreEvil = useEuchre((s) => s.scoreEvil);
 
   useEffect(() => {
-    if (phase === "hand-result" && handResult) {
+    // The hand that ends the game goes straight to game-over.
+    if ((phase === "hand-result" || phase === "game-over") && handResult) {
       handResults.current = [...handResults.current, handResult];
     }
   }, [phase, scoreGood, scoreEvil, handResult]);
